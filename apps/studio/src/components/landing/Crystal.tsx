@@ -210,7 +210,7 @@ const FALLBACK: Record<string, [number, number, number]> = {
 
 function readSignal(): [number, number, number] {
   const accent = document.documentElement.dataset.accent;
-  const fallback = FALLBACK[accent ?? "lime"] ?? FALLBACK.lime;
+  const fallback = FALLBACK[accent ?? "violet"] ?? FALLBACK.violet;
   const probe = document.createElement("span");
   probe.style.color = "var(--color-signal)";
   document.documentElement.appendChild(probe);

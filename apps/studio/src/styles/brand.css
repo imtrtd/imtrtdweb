@@ -1,7 +1,7 @@
 :root {
   --paper: #f3effa;
   --acid: #7b5cff;
-  --violet: #b28dff;
+  --violet: var(--color-signal, #b28dff);
   --orange: #8b5cf6;
 }
 
@@ -14,7 +14,7 @@ body {
 
 body::selection {
   color: #0a0a0f;
-  background: #b28dff;
+  background: var(--violet);
 }
 
 .topbar {
@@ -42,7 +42,7 @@ body::selection {
 }
 
 .nav a:hover {
-  color: #b28dff;
+  color: var(--violet);
   text-shadow: 0 0 14px rgba(178, 141, 255, .45);
 }
 
@@ -57,7 +57,7 @@ body::selection {
 }
 
 .glitch:hover {
-  color: #b28dff;
+  color: var(--violet);
   text-shadow: 4px 0 #7b5cff, -4px 0 #160b26;
 }
 
@@ -72,7 +72,7 @@ body::selection {
 .service b,
 .release-version span,
 .terminal-title span:last-child {
-  color: #b28dff;
+  color: var(--violet);
 }
 
 .round-link:hover {
@@ -80,7 +80,7 @@ body::selection {
 }
 
 .release h3 b {
-  background: linear-gradient(135deg, #b28dff, #7b5cff);
+  background: linear-gradient(135deg, var(--violet), #7b5cff);
   color: #0a0a0f;
 }
 
@@ -91,13 +91,13 @@ body::selection {
 
 .services h2 span,
 .release p span {
-  color: #b28dff;
+  color: var(--violet);
 }
 
 .project.acid::before,
 .project.violet::before,
 .project.orange::before {
-  background: linear-gradient(110deg, #7b5cff, #b28dff);
+  background: linear-gradient(110deg, #7b5cff, var(--violet));
 }
 
 .footer {

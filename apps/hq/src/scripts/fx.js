@@ -124,7 +124,7 @@ function initSound(){try{var v=parseFloat(localStorage.getItem(VOLKEY));if(v>=0&
 
 /* ---------- Colour switcher ---------- */
 function currentAccent(){var a=document.documentElement.dataset.accent;return ACCENTS[a]?a:'violet'}
-function setAccent(a){if(a==='violet')delete document.documentElement.dataset.accent;else document.documentElement.dataset.accent=a;try{localStorage.setItem(KEY,a)}catch(e){}paintSwitcher();window.dispatchEvent(new Event('imtrtd-accent'))}
+function setAccent(a){if(a==='violet')delete document.documentElement.dataset.accent;else document.documentElement.dataset.accent=a;try{localStorage.setItem(KEY,a)}catch(e){}try{document.cookie=KEY+'='+a+';domain=.imtrtd.space;path=/;max-age=31536000;samesite=lax'}catch(e){}paintSwitcher();window.dispatchEvent(new Event('imtrtd-accent'))}
 function paintSwitcher(){var cur=currentAccent();$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){var id=b.getAttribute('data-fx'),on=id===cur,sw=b.firstElementChild;b.setAttribute('aria-checked',String(on));if(!sw)return;sw.style.background=ACCENTS[id];sw.style.boxShadow=on?'0 0 12px '+ACCENTS[id]:'none';sw.className=on?'size-3.5 ring-2 ring-paper ring-offset-2 ring-offset-ink':'size-3.5 opacity-80'})}
 function initSwitcher(){$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){b.addEventListener('click',function(){setAccent(b.getAttribute('data-fx'))})});paintSwitcher()}
 

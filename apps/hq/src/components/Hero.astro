@@ -41,7 +41,7 @@ const avail = availability();
 <style>
   /* Title: the original imtrtd.space look — Arimo, heavy, tight. */
   .hero-title {
-    font-family: var(--font-sans);
+    font-family: "Arimo", Arial, sans-serif;
     font-size: clamp(3.2rem, 7.5vw, 7.2rem);
     font-weight: 800;
     line-height: 0.8;
@@ -58,18 +58,18 @@ const avail = availability();
     }
   }
 
-  /* EXPERIENCES: the original glitch — outlined word, two colour layers that jitter and slice.
-     As on the live site: a violet layer + a layer in the current accent (header switch); hover fills
-     the word with the accent. */
+  /* EXPERIENCES: the glitch from admin.imtrtd.space — outlined word with two filled colour layers
+     (current accent + deep violet) that keep the outline, jitter and slice. Colours follow the
+     header accent switch; hover fills the word and gives it the admin skew kick. */
   .hero-glitch {
     position: relative;
     display: inline-block !important;
     width: fit-content;
     max-width: 100%;
     color: transparent;
-    -webkit-text-stroke: 1.5px var(--color-paper);
-    text-shadow: -1px 0 #7b5cff, 1px 0 var(--color-signal);
-    transition: color 0.2s;
+    -webkit-text-stroke: 1.5px #d8d2e2;
+    text-shadow: -1px 0 var(--color-signal), 1px 0 var(--color-signal-deep);
+    transition: color 0.2s, text-shadow 0.2s, transform 0.18s var(--ease-out-expo);
   }
   .hero-glitch::before,
   .hero-glitch::after {
@@ -77,21 +77,27 @@ const avail = availability();
     position: absolute;
     inset: 0;
     pointer-events: none;
-    -webkit-text-stroke: 0;
-    text-shadow: none;
     mix-blend-mode: screen;
   }
   .hero-glitch::before {
-    color: #7b5cff;
-    animation: glitch-shift-a 0.42s steps(2, end) infinite, glitch-slice-a 1.1s steps(10, end) infinite;
+    color: var(--color-signal);
+    animation: glitch-shift-a 0.85s steps(2, end) infinite, glitch-slice-a 2.2s steps(10, end) infinite;
   }
   .hero-glitch::after {
-    color: var(--color-signal);
-    animation: glitch-shift-b 0.32s steps(2, end) infinite, glitch-slice-b 0.9s steps(8, end) infinite;
+    color: var(--color-signal-deep);
+    animation: glitch-shift-b 0.65s steps(2, end) infinite, glitch-slice-b 1.7s steps(8, end) infinite;
   }
   .hero-glitch:hover {
     color: var(--color-signal);
     -webkit-text-stroke: 0;
+    text-shadow: 4px 0 var(--color-signal-deep), -4px 0 #160b26;
+    transform: rotate(-4deg) skewX(-9deg) translate3d(6px, -2px, 0);
+  }
+  .hero-glitch:hover::before {
+    animation-duration: 0.42s, 1.1s;
+  }
+  .hero-glitch:hover::after {
+    animation-duration: 0.32s, 0.9s;
   }
   /* off-screen: stop the loop (battery); fx-free pages never get here */
   .pulse-stage[data-offscreen] .hero-glitch::before,

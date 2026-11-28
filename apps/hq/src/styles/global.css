@@ -3,7 +3,7 @@
 @import "./fonts.css";
 
 @theme {
-  --font-sans: Arial, "Arimo", sans-serif;
+  --font-sans: "Space Grotesk", "Arimo", Arial, sans-serif;
   --font-display: "Space Grotesk", Arial, "Arimo", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
 
