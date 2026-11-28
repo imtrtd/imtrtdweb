@@ -24,6 +24,10 @@
 		{
 			"pattern": "www.imtrtd.space",
 			"custom_domain": true
+		},
+		{
+			"pattern": "app.imtryingtodesign.com",
+			"custom_domain": true
 		}
 	],
 	"workers_dev": true,
