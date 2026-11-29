@@ -52,7 +52,7 @@ import ScrambleText from "./ScrambleText.astro";
         <button type="button" role="radio" aria-checked="false" aria-label="Your colour" title="Pick your own colour" data-fx="custom" class="grid size-6 place-items-center min-[400px]:size-7 sm:size-9">
           <span class="size-3.5 opacity-80" style={`background:conic-gradient(#ff2bd6,#d8ff00,#2ee9ff,#b28dff,#ff2bd6);clip-path:${swatch}`} />
         </button>
-        <input type="color" value="#b28dff" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute size-0 opacity-0" />
+        <input type="color" value="#b28dff" aria-label="Pick your own colour" class="absolute top-0 right-0 h-full w-6 cursor-pointer opacity-0 min-[400px]:w-7 sm:w-9" />
       </div>
     </div>
   </div>

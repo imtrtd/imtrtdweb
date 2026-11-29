@@ -153,9 +153,12 @@ function paintSwitcher(){var cur=currentAccent(),hex=customHex();$$('[aria-label
   sw.style.background=col||'conic-gradient(#ff2bd6,#d8ff00,#2ee9ff,#b28dff,#ff2bd6)';sw.style.boxShadow=on&&col?'0 0 12px '+col:'none';sw.className=on?'size-3.5 ring-2 ring-paper ring-offset-2 ring-offset-ink':'size-3.5 opacity-80'})}
 function initSwitcher(){$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){var id=b.getAttribute('data-fx');
   if(id==='custom'){var inp=b.parentNode.querySelector('input[type=color]');if(!inp)return;
-    /* first tap opens the picker; a tap when another colour is on brings the saved custom one back */
-    b.addEventListener('click',function(){if(customHex()&&currentAccent()!=='custom'){setAccent('custom');return}inp.value=customHex()||signal();inp.click()});
-    inp.addEventListener('input',function(){setAccent('custom',inp.value.toLowerCase())});return}
+    /* the transparent picker input lies over this swatch, so the tap reaches it directly and the native
+       picker opens (iOS ignores a scripted click on a hidden input). A saved colour that is not on yet
+       is switched on with that tap instead of reopening the picker. */
+    inp.value=customHex()||'#b28dff';
+    inp.addEventListener('click',function(e){if(customHex()&&currentAccent()!=='custom'){e.preventDefault();setAccent('custom')}});
+    var pick=function(){setAccent('custom',inp.value.toLowerCase())};inp.addEventListener('input',pick);inp.addEventListener('change',pick);return}
   b.addEventListener('click',function(){setAccent(id)})});paintSwitcher()}
 
 /* ---------- One shared rAF loop for every canvas ----------

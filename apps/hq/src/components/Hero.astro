@@ -62,7 +62,7 @@ const avail = availability();
   /* EXPERIENCES: the glitch from admin.imtrtd.space — outlined word with two filled colour layers
      (current accent + deep violet) that keep the outline, jitter and slice. Colours follow the
      header accent switch; hover fills the word and gives it the admin skew kick. */
-  /* the tilted, filled look (was the hover state) is now how the word always sits */
+  /* filled with the accent, upright; the glitch layers keep running */
   .hero-glitch {
     position: relative;
     display: inline-block !important;
@@ -70,7 +70,6 @@ const avail = availability();
     max-width: 100%;
     color: var(--color-signal);
     text-shadow: 4px 0 var(--color-signal-deep), -4px 0 #160b26;
-    transform: rotate(-4deg) skewX(-9deg) translate3d(6px, -2px, 0);
   }
   .hero-glitch::before,
   .hero-glitch::after {
