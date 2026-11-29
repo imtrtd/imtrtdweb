@@ -278,6 +278,11 @@ html[data-accent="cyan"] { --color-signal: #2ee9ff; }
 /* swipe between tabs (swipe-nav.js): pages slide sideways in browsers with cross-document view
    transitions (Safari 18.2+, Chrome 126+); other links keep the default cross-fade */
 @view-transition { navigation: auto; }
+/* the header stays put while the page under it slides */
+.site-header { view-transition-name: site-header; }
+::view-transition-group(site-header) { animation: none; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
   html[data-swipe="next"]::view-transition-old(root) { animation: swipe-out-left 0.32s var(--ease-out-expo) both; }
   html[data-swipe="next"]::view-transition-new(root) { animation: swipe-in-right 0.32s var(--ease-out-expo) both; }

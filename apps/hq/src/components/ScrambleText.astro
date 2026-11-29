@@ -106,7 +106,13 @@ const { phrases, class: cls = "", as: Tag = "p", loop = true } = Astro.props;
     }
 
     // one-shot lines decode from noise on load; hovering the line (or its link) decodes again
-    if (!cycle) decode(phrases[0]);
+    // first page of the visit only: moving between tabs must not re-scramble the header every time
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem("imtrtd-scrambled") === "1";
+      sessionStorage.setItem("imtrtd-scrambled", "1");
+    } catch {}
+    if (!cycle && !seen) decode(phrases[0]);
     (root.closest("a") ?? root).addEventListener("pointerenter", () => {
       if (!running) decode(phrases[idx]);
     });
