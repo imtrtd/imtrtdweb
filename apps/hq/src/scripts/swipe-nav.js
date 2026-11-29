@@ -17,6 +17,28 @@
   if (here < 0 && path.indexOf("/work/") === 0) here = tabs.indexOf("/selected");
   if (here < 0) return;
 
+  // fetch the neighbouring tabs in the background, so a swipe does not wait for the network:
+  // prerender where speculation rules exist (Chrome), a plain prefetch link elsewhere
+  var near = [tabs[here - 1], tabs[here + 1]].filter(Boolean);
+  if (HTMLScriptElement.supports && HTMLScriptElement.supports("speculationrules")) {
+    var sr = document.createElement("script");
+    sr.type = "speculationrules";
+    sr.textContent = JSON.stringify({ prerender: [{ source: "list", urls: near }] });
+    document.head.appendChild(sr);
+  } else {
+    near.forEach(function (u) {
+      var l = document.createElement("link");
+      l.rel = "prefetch";
+      l.href = u;
+      document.head.appendChild(l);
+    });
+  }
+  // back from the bfcache after a swipe: put the page back where it was
+  addEventListener("pageshow", function (e) {
+    var m = document.getElementById("main");
+    if (e.persisted && m) { m.style.transform = ""; m.style.opacity = ""; }
+  });
+
   var MIN_DX = 70, MAX_MS = 700;
   var x0 = 0, y0 = 0, t0 = 0, armed = false;
 
@@ -52,6 +74,13 @@
     if (next < 0 || next >= tabs.length) return;
     document.documentElement.dataset.swipe = dx < 0 ? "next" : "prev";
     try { sessionStorage.setItem("imtrtd-swipe", dx < 0 ? "next" : "prev"); } catch (err) {}
+    // answer the finger at once, before the next page has arrived
+    var main = document.getElementById("main");
+    if (main && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      main.style.transition = "transform .25s cubic-bezier(.16,1,.3,1), opacity .25s";
+      main.style.transform = "translateX(" + (dx < 0 ? -12 : 12) + "%)";
+      main.style.opacity = ".35";
+    }
     location.href = tabs[next];
   }, { passive: true });
 })();

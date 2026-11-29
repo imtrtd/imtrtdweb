@@ -88,7 +88,8 @@ let song: Song = (() => {
   return saved && valid(saved.song) ? saved.song : SONGS.night();
 })();
 let songKey = store.get<{ key: string } | null>(KEY, null)?.key ?? "night";
-const save = () => store.set(KEY, { key: songKey, song });
+let played = store.get<{ played?: boolean } | null>(KEY, null)?.played === true;
+const save = () => store.set(KEY, { key: songKey, song, played });
 
 /* ---------- audio ---------- */
 let ctx: AudioContext | null = null;
@@ -219,6 +220,9 @@ function start() {
   const c = audio();
   if (!c) return;
   playing = true;
+  // the site's background sound (fx.js) plays this song instead of its own tracks from now on
+  played = true;
+  save();
   playBar = curBar;
   playStep = 0;
   nextTime = c.currentTime + 0.05;

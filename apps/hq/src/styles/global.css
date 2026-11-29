@@ -281,7 +281,7 @@ html[data-accent="cyan"] { --color-signal: #2ee9ff; }
 /* the header stays put while the page under it slides */
 .site-header { view-transition-name: site-header; }
 ::view-transition-group(site-header) { animation: none; }
-::view-transition-old(site-header) { display: none; }
+::view-transition-old(site-header),
 ::view-transition-new(site-header) { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
   html[data-swipe="next"]::view-transition-old(root) { animation: swipe-out-left 0.32s var(--ease-out-expo) both; }

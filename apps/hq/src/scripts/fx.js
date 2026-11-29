@@ -41,7 +41,9 @@ var Audio_={ctx:null,on:false,master:null,waves:{},noise:null,timer:0,players:[]
   lead:function(T,bar,s,t,q,duty,vol,oct,vib,rows){var row=(rows||T.lead)[bar%(rows||T.lead).length],n=row[s];if(!(n>0))return 0;var len=1;while(s+len<row.length&&row[s+len]===-1)len++;this.pulse(n+(oct||0),t,q*len*.88,vol,duty,0,vib);return len},
   /* the classic NES trick: pulse 2 repeats the lead a few steps late, quieter and thinner */
   echo:function(T,st,steps,t,q,vol,duty){var L=T.len||16,bars=T.lead.length,k=(st-steps+bars*L*8)%(bars*L),bar=Math.floor(k/L),s=k%L;this.lead(T,bar,s,t,q,duty||.25,vol,0,false)},
-  play:function(name){var c=this.ctx,T=TRACKS[name]||TRACKS.violet,now=c.currentTime,self=this;
+  play:function(name){var c=this.ctx,P=pulseTrack(),T=P||TRACKS[name]||TRACKS.violet,now=c.currentTime,self=this;
+    /* a Pulse song does not change with the accent: keep it running */
+    if(P&&this.players.some(function(p){return !p.stopAt&&p.name==='pulse'}))return;if(P)name='pulse';
     this.players.forEach(function(p){if(p.stopAt)return;p.stopAt=now+1.6;p.gain.gain.cancelScheduledValues(now);p.gain.gain.setValueAtTime(p.gain.gain.value,now);p.gain.gain.linearRampToValueAtTime(0,now+1.5)});
     var g=c.createGain();g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(1,now+1.2);g.connect(this.master);
     this.players.push({T:T,name:name,gain:g,next:now+.06,step:0,stopAt:0});
@@ -60,6 +62,19 @@ var Audio_={ctx:null,on:false,master:null,waves:{},noise:null,timer:0,players:[]
     this.an.getFloatTimeDomainData(this.abuf);var sum=0;for(var j=0;j<this.abuf.length;j++)sum+=this.abuf[j]*this.abuf[j];
     return{beat:beat,amp:Math.min(1,Math.sqrt(sum/this.abuf.length)*4)}}
 };
+/* Once the Pulse app (/apps/pulse) has been played, the background sound plays the song saved there
+   (localStorage "imtrtd-pulse") instead of the accent tracks. Same 4 channels: 2 pulses, triangle, noise. */
+function pulseTrack(){var d;try{d=JSON.parse(localStorage.getItem('imtrtd-pulse')||'null')}catch(e){return null}
+  if(!d||!d.played||!d.song||!Array.isArray(d.song.bars)||d.song.bars.length!==4)return null;var S=d.song,any=false;
+  S.bars.forEach(function(b){b.forEach(function(r){r.forEach(function(v){if(v)any=true})})});if(!any)return null;
+  var lv=S.level||[1,1,1,1],mu=S.mute||[],du=S.duty||[.5,.25],VOL=[.15,.1,.17,1];
+  function len(row,s){var n=1;while(n<4&&s+n<16&&!row[s+n])n++;return n}
+  return {bpm:S.bpm||120,len:16,lead:[[0]],
+    tick:function(A,t,st,q){var b=S.bars[Math.floor(st/16)%4],s=st%16;
+      for(var ch=0;ch<4;ch++){var v=b[ch][s];if(!v||mu[ch])continue;var vol=VOL[ch]*(lv[ch]==null?1:lv[ch]);
+        if(ch===3){if(v===1)A.kick(t,.3*vol);else if(v===2)A.snare(t,.18*vol);else A.hat(t,.03*vol)}
+        else if(ch===2)A.tri(v,t,len(b[ch],s)*q*.92,vol);
+        else A.pulse(v,t,len(b[ch],s)*q*.9,vol,du[ch])}}}}
 var TRACKS={
   /* VIOLET (default): "Brick Run" — C major, 150 bpm. Bouncy overworld-style level: staccato lead,
      off-beat chord stabs, root-fifth triangle bass. Second time round pulse 2 echoes the lead. */
