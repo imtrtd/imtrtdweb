@@ -10,13 +10,17 @@
 interface Props {
   phrases: string[];
   class?: string;
+  /** Tag to render: "p" (default) or "span" (inside a link). */
+  as?: "p" | "span";
+  /** Cycle the phrases on its own (default). Off: decodes once on load and again on hover. */
+  loop?: boolean;
 }
-const { phrases, class: cls = "" } = Astro.props;
+const { phrases, class: cls = "", as: Tag = "p", loop = true } = Astro.props;
 ---
 
-<p class:list={["scramble", cls]} data-phrases={JSON.stringify(phrases)}>
+<Tag class:list={["scramble", cls]} data-phrases={JSON.stringify(phrases)} data-loop={loop ? "1" : "0"}>
   <span class="sr-only">{phrases[0]}</span><span class="scramble-line" aria-hidden="true">{phrases[0]}</span><span class="scramble-caret" aria-hidden="true"></span>
-</p>
+</Tag>
 
 <style>
   .scramble {
@@ -27,8 +31,9 @@ const { phrases, class: cls = "" } = Astro.props;
   .scramble :global(.c) {
     color: var(--color-mute);
   }
+  /* settled letters and the caret take the text colour of the element (accent in the hero) */
   .scramble :global(.c.ok) {
-    color: var(--color-signal);
+    color: inherit;
   }
   .scramble-caret {
     display: inline-block;
@@ -36,7 +41,7 @@ const { phrases, class: cls = "" } = Astro.props;
     height: 1.08em;
     margin-left: 0.1em;
     vertical-align: -0.18em;
-    background: var(--color-signal);
+    background: currentColor;
   }
 </style>
 
@@ -54,6 +59,7 @@ const { phrases, class: cls = "" } = Astro.props;
     const line = root.querySelector<HTMLElement>(".scramble-line")!;
     const caret = root.querySelector<HTMLElement>(".scramble-caret")!;
     const stage = root.closest<HTMLElement>(".pulse-stage");
+    const cycle = root.dataset.loop !== "0";
     if (!phrases.length) return;
 
     // start from the first phrase, already settled (it is what the server rendered)
@@ -89,6 +95,7 @@ const { phrases, class: cls = "" } = Astro.props;
     }
 
     if (reduce) {
+      if (!cycle) return;
       // no flicker: swap phrases plainly on the same rhythm
       let i = 0;
       setInterval(() => {
@@ -98,7 +105,9 @@ const { phrases, class: cls = "" } = Astro.props;
       return;
     }
 
-    root.addEventListener("pointerenter", () => {
+    // one-shot lines decode from noise on load; hovering the line (or its link) decodes again
+    if (!cycle) decode(phrases[0]);
+    (root.closest("a") ?? root).addEventListener("pointerenter", () => {
       if (!running) decode(phrases[idx]);
     });
 
@@ -109,7 +118,7 @@ const { phrases, class: cls = "" } = Astro.props;
       // the hero pauses its loops while scrolled away (Hero.astro sets data-offscreen)
       if (!stage?.hasAttribute("data-offscreen")) {
         clock += dt;
-        if (!running && (hold -= dt) <= 0) {
+        if (cycle && !running && (hold -= dt) <= 0) {
           idx = (idx + 1) % phrases.length;
           decode(phrases[idx]);
         }
@@ -141,7 +150,7 @@ const { phrases, class: cls = "" } = Astro.props;
             hold = HOLD;
           }
         }
-        caret.style.opacity = running || (clock * 1.8) % 2 < 1 ? "1" : "0";
+        caret.style.opacity = running || (cycle && (clock * 1.8) % 2 < 1) ? "1" : "0";
       }
       requestAnimationFrame(loop);
     }
