@@ -76,7 +76,13 @@ export default {
 			return Response.redirect(url.toString(), 301);
 		}
 
-		let response = await env.ASSETS.fetch(request);
+		// apps.imtryingtodesign.com: the apps catalogue is the home page; every other path (the apps
+		// themselves, assets) is served as on imtrtd.space.
+		let assetRequest = request;
+		if (url.hostname === "apps.imtryingtodesign.com" && (url.pathname === "/" || url.pathname === "")) {
+			assetRequest = new Request(new URL("/apps", url), request);
+		}
+		let response = await env.ASSETS.fetch(assetRequest);
 
 		// Per-site SPA fallback: extensionless deep links under /sites/<site>/
 		// (e.g. /sites/namenlos/lettering) get that site's index.html.

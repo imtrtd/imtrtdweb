@@ -6,17 +6,17 @@ import { apps } from "../../data/apps";
 
 <Base
   title="Apps — IMTRTD"
-  description="Small tools from the studio, open in the browser: Cuebox, Pulse, CommandDir, and a live preview of I/TD shell."
+  description="All studio apps in one place: Cuebox, Pulse, CommandDir, TrueSightPsy, Palette and a live preview of I/TD shell."
   path="/apps"
 >
   <section class="sec" style="border-top:0" aria-labelledby="h-apps">
     <div class="wrap">
       <SectionHead index="01" kicker="Apps" id="h-apps" title="Small tools I actually use." lead="They run in the browser, on a phone or a laptop. No accounts: what you make stays on your device and leaves only by Export." />
-      <ul class="grid gap-px border border-hair bg-hair sm:grid-cols-2 xl:grid-cols-4">
+      <ul class="grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
         {
           apps.map((a, i) => (
-            <li class="relative flex flex-col bg-ink" data-reveal={i % 4}>
-              <a href={a.href} class="group flex flex-1 flex-col">
+            <li class="relative flex flex-col border border-hair-strong bg-ink transition-colors hover:border-signal" data-reveal={i % 3}>
+              <a href={a.href} class="group flex flex-1 flex-col" {...(a.href.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}>
                 <span class="app-shot relative block aspect-[16/10] overflow-hidden border-b border-hair bg-ink-soft" aria-hidden="true">
                   {a.shot ? (
                     <picture>
@@ -24,15 +24,8 @@ import { apps } from "../../data/apps";
                       <img src={`/images/apps/${a.shot}-card.jpg`} width="720" height="450" alt="" loading={i < 2 ? "eager" : "lazy"} decoding="async" class="h-full w-full object-cover object-top opacity-85 transition duration-500 group-hover:scale-[1.03] group-hover:opacity-100" />
                     </picture>
                   ) : (
-                    <span class="app-term">
-                      <span class="app-term-bar"><i /><i /><i /><span>i/td shell</span></span>
-                      <span class="app-term-body">
-                        <span><b>~</b> itd --version</span>
-                        <span class="text-mute">not yet. soon.</span>
-                        <span><b>~</b> itd notify --when ready</span>
-                        <span class="text-mute">noted.</span>
-                        <span><b>~</b> <em class="app-caret" /></span>
-                      </span>
+                    <span class="grid h-full w-full place-items-center bg-[radial-gradient(circle_at_50%_40%,color-mix(in_oklab,var(--color-signal)_22%,transparent),transparent_65%)]">
+                      <span class="font-display text-7xl font-semibold tracking-tight text-signal">{a.mono}</span>
                     </span>
                   )}
                 </span>

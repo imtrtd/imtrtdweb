@@ -1,6 +1,17 @@
 <!doctype html>
 <html lang="en">
 	<head>
+		<script>
+			// accent shared with imtrtd.space (cookie on .imtrtd.space, set by the header switch there)
+			try {
+				var m = document.cookie.match(/(?:^|; )imtrtd-accent=([\w-]+)/);
+				var a = (m && m[1]) || localStorage.getItem("imtrtd-accent");
+				if (a === "lime" || a === "magenta" || a === "cyan") document.documentElement.dataset.accent = a;
+				// a colour picked on imtrtd.space ("Your colour") arrives as c-rrggbb
+				var hx = /^c-([0-9a-f]{6})$/i.exec(a || "");
+				if (hx) document.documentElement.style.setProperty("--color-signal", "#" + hx[1]);
+			} catch (e) {}
+		</script>
 		<meta charset="UTF-8" />
 		<link rel="icon" href="/favicon.svg" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />

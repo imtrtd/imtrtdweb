@@ -1,0 +1,165 @@
+---
+/**
+ * Scramble text (after designbookmark.com/motion "Scramble Text"): each letter flickers through
+ * random glyphs and settles on the right one, left to right with a little randomness; the next
+ * phrase decodes over the last one, a longer old phrase scrambles away at its end. Hover to decode
+ * again. Same timing as the original (no springs in it): a glyph every 55 ms, letters settle
+ * 0.18 s + 35 ms each + up to 0.28 s random, 2.6 s hold between phrases.
+ * Monospace, so a scrambling letter never changes the width of the line.
+ */
+interface Props {
+  phrases: string[];
+  class?: string;
+  /** Tag to render: "p" (default) or "span" (inside a link). */
+  as?: "p" | "span";
+  /** Cycle the phrases on its own (default). Off: decodes once on load and again on hover. */
+  loop?: boolean;
+}
+const { phrases, class: cls = "", as: Tag = "p", loop = true } = Astro.props;
+---
+
+<Tag class:list={["scramble", cls]} data-phrases={JSON.stringify(phrases)} data-loop={loop ? "1" : "0"}>
+  <span class="sr-only">{phrases[0]}</span><span class="scramble-line" aria-hidden="true">{phrases[0]}</span><span class="scramble-caret" aria-hidden="true"></span>
+</Tag>
+
+<style>
+  .scramble {
+    font-family: var(--font-mono);
+    white-space: pre;
+    cursor: default;
+  }
+  .scramble :global(.c) {
+    color: var(--color-mute);
+  }
+  /* settled letters and the caret take the text colour of the element (accent in the hero) */
+  .scramble :global(.c.ok) {
+    color: inherit;
+  }
+  .scramble-caret {
+    display: inline-block;
+    width: 0.56em;
+    height: 1.08em;
+    margin-left: 0.1em;
+    vertical-align: -0.18em;
+    background: currentColor;
+  }
+</style>
+
+<script>
+  const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&*+=/<>";
+  const HOLD = 2.6;
+  const FLICKER = 0.055;
+  const glyph = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  type Cell = { el: HTMLSpanElement; to: string; at: number; tick: number; done: boolean };
+
+  document.querySelectorAll<HTMLElement>(".scramble").forEach((root) => {
+    const phrases: string[] = JSON.parse(root.dataset.phrases || "[]");
+    const line = root.querySelector<HTMLElement>(".scramble-line")!;
+    const caret = root.querySelector<HTMLElement>(".scramble-caret")!;
+    const stage = root.closest<HTMLElement>(".pulse-stage");
+    const cycle = root.dataset.loop !== "0";
+    if (!phrases.length) return;
+
+    // start from the first phrase, already settled (it is what the server rendered)
+    line.textContent = "";
+    let cells: Cell[] = [...phrases[0]].map((ch) => {
+      const el = document.createElement("span");
+      el.className = "c ok";
+      el.textContent = ch;
+      line.appendChild(el);
+      return { el, to: ch, at: 0, tick: 0, done: true };
+    });
+    let clock = 0;
+    let idx = 0;
+    let running = false;
+    let hold = HOLD;
+
+    function decode(text: string) {
+      const n = Math.max(text.length, cells.length);
+      while (cells.length < n) {
+        const el = document.createElement("span");
+        el.className = "c";
+        line.appendChild(el);
+        cells.push({ el, to: "", at: 0, tick: 0, done: false });
+      }
+      cells.forEach((c, i) => {
+        c.to = text[i] ?? "";
+        c.at = clock + 0.18 + i * 0.035 + Math.random() * 0.28; // when it settles
+        c.tick = 0;
+        c.done = false;
+        c.el.classList.remove("ok");
+      });
+      running = true;
+    }
+
+    if (reduce) {
+      if (!cycle) return;
+      // no flicker: swap phrases plainly on the same rhythm
+      let i = 0;
+      setInterval(() => {
+        i = (i + 1) % phrases.length;
+        line.textContent = phrases[i];
+      }, HOLD * 1000);
+      return;
+    }
+
+    // one-shot lines decode from noise on load; hovering the line (or its link) decodes again
+    // first page of the visit only: moving between tabs must not re-scramble the header every time
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem("imtrtd-scrambled") === "1";
+      sessionStorage.setItem("imtrtd-scrambled", "1");
+    } catch {}
+    if (!cycle && !seen) decode(phrases[0]);
+    (root.closest("a") ?? root).addEventListener("pointerenter", () => {
+      if (!running) decode(phrases[idx]);
+    });
+
+    let last = performance.now();
+    function loop(now: number) {
+      const dt = Math.min((now - last) / 1000, 1 / 30);
+      last = now;
+      // the hero pauses its loops while scrolled away (Hero.astro sets data-offscreen)
+      if (!stage?.hasAttribute("data-offscreen")) {
+        clock += dt;
+        if (cycle && !running && (hold -= dt) <= 0) {
+          idx = (idx + 1) % phrases.length;
+          decode(phrases[idx]);
+        }
+        if (running) {
+          let left = 0;
+          for (const c of cells) {
+            if (c.done) continue;
+            if (clock >= c.at) {
+              c.done = true;
+              if (c.to === "") c.el.remove();
+              else {
+                c.el.textContent = c.to;
+                c.el.classList.add("ok");
+              }
+            } else {
+              left++;
+              if (c.to === " ") {
+                c.el.textContent = " ";
+                c.el.classList.add("ok");
+              } else if (clock >= c.tick) {
+                c.el.textContent = glyph();
+                c.tick = clock + FLICKER;
+              }
+            }
+          }
+          if (!left) {
+            cells = cells.filter((c) => c.to !== "");
+            running = false;
+            hold = HOLD;
+          }
+        }
+        caret.style.opacity = running || (cycle && (clock * 1.8) % 2 < 1) ? "1" : "0";
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  });
+</script>

@@ -19,6 +19,11 @@
 	--color-paper: #f3effa;
 }
 
+/* accent switch shared with imtrtd.space (index.html reads the .imtrtd.space cookie) */
+html[data-accent="lime"] { --color-signal: #d8ff00; }
+html[data-accent="magenta"] { --color-signal: #ff2bd6; }
+html[data-accent="cyan"] { --color-signal: #2ee9ff; }
+
 :root {
 	--font-sans: "Space Grotesk", sans-serif;
 	--font-mono: "Geist Mono", ui-monospace, monospace;

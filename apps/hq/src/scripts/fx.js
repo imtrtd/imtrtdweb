@@ -5,7 +5,8 @@ var EMAIL='admin@imtrtd.space', KEY='imtrtd-accent', ACCENTS={lime:'#d8ff00',vio
 var reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
 function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
-function signal(){return getComputedStyle(document.documentElement).getPropertyValue('--color-signal').trim()||'#b28dff'}
+/* the colour being switched TO (the CSS value glides, so reading it mid-transition would give the old one) */
+function signal(){var a=document.documentElement.dataset.accent;if(a==='custom'&&customHex())return customHex();return ACCENTS[a]||getComputedStyle(document.documentElement).getPropertyValue('--color-signal').trim()||'#b28dff'}
 function rgb(hex){var m=String(hex).match(/rgba?\(([^)]+)\)/);if(m)return m[1].split(/[ ,\/]+/).slice(0,3).map(function(v){return Math.round(parseFloat(v))});hex=hex.replace('#','');if(hex.length===3)hex=hex.replace(/./g,'$&$&');var n=parseInt(hex,16);return [(n>>16)&255,(n>>8)&255,n&255]}
 
 /* ---------- Sound: NES-style 8-bit engine, one original track per accent, crossfaded ----------
@@ -41,7 +42,9 @@ var Audio_={ctx:null,on:false,master:null,waves:{},noise:null,timer:0,players:[]
   lead:function(T,bar,s,t,q,duty,vol,oct,vib,rows){var row=(rows||T.lead)[bar%(rows||T.lead).length],n=row[s];if(!(n>0))return 0;var len=1;while(s+len<row.length&&row[s+len]===-1)len++;this.pulse(n+(oct||0),t,q*len*.88,vol,duty,0,vib);return len},
   /* the classic NES trick: pulse 2 repeats the lead a few steps late, quieter and thinner */
   echo:function(T,st,steps,t,q,vol,duty){var L=T.len||16,bars=T.lead.length,k=(st-steps+bars*L*8)%(bars*L),bar=Math.floor(k/L),s=k%L;this.lead(T,bar,s,t,q,duty||.25,vol,0,false)},
-  play:function(name){var c=this.ctx,T=TRACKS[name]||TRACKS.violet,now=c.currentTime,self=this;
+  play:function(name){var c=this.ctx,P=pulseTrack(),T=P||TRACKS[name]||TRACKS.violet,now=c.currentTime,self=this;
+    /* a Pulse song does not change with the accent: keep it running */
+    if(P&&this.players.some(function(p){return !p.stopAt&&p.name==='pulse'}))return;if(P)name='pulse';
     this.players.forEach(function(p){if(p.stopAt)return;p.stopAt=now+1.6;p.gain.gain.cancelScheduledValues(now);p.gain.gain.setValueAtTime(p.gain.gain.value,now);p.gain.gain.linearRampToValueAtTime(0,now+1.5)});
     var g=c.createGain();g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(1,now+1.2);g.connect(this.master);
     this.players.push({T:T,name:name,gain:g,next:now+.06,step:0,stopAt:0});
@@ -60,6 +63,19 @@ var Audio_={ctx:null,on:false,master:null,waves:{},noise:null,timer:0,players:[]
     this.an.getFloatTimeDomainData(this.abuf);var sum=0;for(var j=0;j<this.abuf.length;j++)sum+=this.abuf[j]*this.abuf[j];
     return{beat:beat,amp:Math.min(1,Math.sqrt(sum/this.abuf.length)*4)}}
 };
+/* Once the Pulse app (/apps/pulse) has been played, the background sound plays the song saved there
+   (localStorage "imtrtd-pulse") instead of the accent tracks. Same 4 channels: 2 pulses, triangle, noise. */
+function pulseTrack(){var d;try{d=JSON.parse(localStorage.getItem('imtrtd-pulse')||'null')}catch(e){return null}
+  if(!d||!d.played||!d.song||!Array.isArray(d.song.bars)||d.song.bars.length!==4)return null;var S=d.song,any=false;
+  S.bars.forEach(function(b){b.forEach(function(r){r.forEach(function(v){if(v)any=true})})});if(!any)return null;
+  var lv=S.level||[1,1,1,1],mu=S.mute||[],du=S.duty||[.5,.25],VOL=[.15,.1,.17,1];
+  function len(row,s){var n=1;while(n<4&&s+n<16&&!row[s+n])n++;return n}
+  return {bpm:S.bpm||120,len:16,lead:[[0]],
+    tick:function(A,t,st,q){var b=S.bars[Math.floor(st/16)%4],s=st%16;
+      for(var ch=0;ch<4;ch++){var v=b[ch][s];if(!v||mu[ch])continue;var vol=VOL[ch]*(lv[ch]==null?1:lv[ch]);
+        if(ch===3){if(v===1)A.kick(t,.3*vol);else if(v===2)A.snare(t,.18*vol);else A.hat(t,.03*vol)}
+        else if(ch===2)A.tri(v,t,len(b[ch],s)*q*.92,vol);
+        else A.pulse(v,t,len(b[ch],s)*q*.9,vol,du[ch])}}}}
 var TRACKS={
   /* VIOLET (default): "Brick Run" — C major, 150 bpm. Bouncy overworld-style level: staccato lead,
      off-beat chord stabs, root-fifth triangle bass. Second time round pulse 2 echoes the lead. */
@@ -123,10 +139,27 @@ function initSound(){try{var v=parseFloat(localStorage.getItem(VOLKEY));if(v>=0&
       if(Audio_.on){Audio_.blip([0,4,7,12],45);Audio_.play(currentAccent())}else{Audio_.stopAll();Audio_.out=null;Audio_.pulse(84,Audio_.ctx.currentTime,.15,.08,.5,-24)}})})}
 
 /* ---------- Colour switcher ---------- */
-function currentAccent(){var a=document.documentElement.dataset.accent;return ACCENTS[a]?a:'violet'}
-function setAccent(a){if(a==='violet')delete document.documentElement.dataset.accent;else document.documentElement.dataset.accent=a;try{localStorage.setItem(KEY,a)}catch(e){}paintSwitcher();window.dispatchEvent(new Event('imtrtd-accent'))}
-function paintSwitcher(){var cur=currentAccent();$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){var id=b.getAttribute('data-fx'),on=id===cur,sw=b.firstElementChild;b.setAttribute('aria-checked',String(on));if(!sw)return;sw.style.background=ACCENTS[id];sw.style.boxShadow=on?'0 0 12px '+ACCENTS[id]:'none';sw.className=on?'size-3.5 ring-2 ring-paper ring-offset-2 ring-offset-ink':'size-3.5 opacity-80'})}
-function initSwitcher(){$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){b.addEventListener('click',function(){setAccent(b.getAttribute('data-fx'))})});paintSwitcher()}
+var HEXKEY='imtrtd-accent-hex';
+function customHex(){try{var h=localStorage.getItem(HEXKEY);return /^#[0-9a-f]{6}$/i.test(h||'')?h:''}catch(e){return ''}}
+function currentAccent(){var a=document.documentElement.dataset.accent;return ACCENTS[a]||a==='custom'?a:'violet'}
+function setAccent(a,hex){var h=document.documentElement;
+  if(a==='custom'){hex=hex||customHex();if(!hex)return;h.dataset.accent='custom';h.style.setProperty('--color-signal',hex);try{localStorage.setItem(HEXKEY,hex)}catch(e){}}
+  else{h.style.removeProperty('--color-signal');if(a==='violet')delete h.dataset.accent;else h.dataset.accent=a}
+  try{localStorage.setItem(KEY,a)}catch(e){}
+  /* shared with admin.imtrtd.space; a custom colour travels as c-rrggbb */
+  try{document.cookie=KEY+'='+(a==='custom'?'c-'+hex.slice(1):a)+';domain=.imtrtd.space;path=/;max-age=31536000;samesite=lax'}catch(e){}
+  paintSwitcher();window.dispatchEvent(new Event('imtrtd-accent'))}
+function paintSwitcher(){var cur=currentAccent(),hex=customHex();$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){var id=b.getAttribute('data-fx'),on=id===cur,sw=b.firstElementChild,col=id==='custom'?hex:ACCENTS[id];b.setAttribute('aria-checked',String(on));if(!sw)return;
+  sw.style.background=col||'conic-gradient(#ff2bd6,#d8ff00,#2ee9ff,#b28dff,#ff2bd6)';sw.style.boxShadow=on&&col?'0 0 12px '+col:'none';sw.className=on?'size-3.5 ring-2 ring-paper ring-offset-2 ring-offset-ink':'size-3.5 opacity-80'})}
+function initSwitcher(){$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){var id=b.getAttribute('data-fx');
+  if(id==='custom'){var inp=b.parentNode.querySelector('input[type=color]');if(!inp)return;
+    /* the transparent picker input lies over this swatch, so the tap reaches it directly and the native
+       picker opens (iOS ignores a scripted click on a hidden input). A saved colour that is not on yet
+       is switched on with that tap instead of reopening the picker. */
+    inp.value=customHex()||'#b28dff';
+    inp.addEventListener('click',function(e){if(customHex()&&currentAccent()!=='custom'){e.preventDefault();setAccent('custom')}});
+    var pick=function(){setAccent('custom',inp.value.toLowerCase())};inp.addEventListener('input',pick);inp.addEventListener('change',pick);return}
+  b.addEventListener('click',function(){setAccent(id)})});paintSwitcher()}
 
 /* ---------- One shared rAF loop for every canvas ----------
    Each job has its own frame interval (fps cap) and a want() test; the loop stops entirely when no job

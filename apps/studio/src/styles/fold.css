@@ -1,6 +1,6 @@
 
 .topbar { position: sticky; top: 0; }
-.pulse-copy h1 { margin: 0; font-size: clamp(48px, 7vw, 108px); letter-spacing: -.07em; line-height: .78; font-weight: 900; text-transform: uppercase; }
+.pulse-copy h1 { margin: 0; font-family: "Arimo", Arial, sans-serif; font-weight: 800; font-size: clamp(48px, 7vw, 108px); letter-spacing: -.045em; line-height: .8; text-transform: uppercase; }
 .pulse-copy h1 span { display: block; }
 .pulse-copy p { max-width: 40ch; margin-top: 1.25rem; }
 .brief-panel h2 { margin: .35rem 0 1rem; font-size: clamp(32px, 4vw, 52px); letter-spacing: -.04em; line-height: .95; }
