@@ -274,3 +274,17 @@ html[data-accent="cyan"] { --color-signal: #2ee9ff; }
   .lx-ts { margin-top: 0.75rem; min-height: 65px; }
   .lx-hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; opacity: 0; }
 }
+
+/* swipe between tabs (swipe-nav.js): pages slide sideways in browsers with cross-document view
+   transitions (Safari 18.2+, Chrome 126+); other links keep the default cross-fade */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-swipe="next"]::view-transition-old(root) { animation: swipe-out-left 0.32s var(--ease-out-expo) both; }
+  html[data-swipe="next"]::view-transition-new(root) { animation: swipe-in-right 0.32s var(--ease-out-expo) both; }
+  html[data-swipe="prev"]::view-transition-old(root) { animation: swipe-out-right 0.32s var(--ease-out-expo) both; }
+  html[data-swipe="prev"]::view-transition-new(root) { animation: swipe-in-left 0.32s var(--ease-out-expo) both; }
+}
+@keyframes swipe-out-left { to { transform: translateX(-30%); opacity: 0; } }
+@keyframes swipe-out-right { to { transform: translateX(30%); opacity: 0; } }
+@keyframes swipe-in-right { from { transform: translateX(30%); opacity: 0; } }
+@keyframes swipe-in-left { from { transform: translateX(-30%); opacity: 0; } }

@@ -62,6 +62,11 @@ const graph = {
   <head>
     <script is:inline>
       document.documentElement.classList.add("js");
+      // swipe between tabs (swipe-nav.js): the new page slides in from the same side
+      try {
+        var sw = sessionStorage.getItem("imtrtd-swipe");
+        if (sw) { document.documentElement.dataset.swipe = sw; sessionStorage.removeItem("imtrtd-swipe"); }
+      } catch (e) {}
       try {
         var a = localStorage.getItem("imtrtd-accent");
         if (a === "lime" || a === "magenta" || a === "cyan") document.documentElement.dataset.accent = a;
@@ -116,6 +121,7 @@ const graph = {
       import "../scripts/fx.js";
       import "../scripts/contact.js";
       import "../scripts/reveal.js";
+      import "../scripts/swipe-nav.js";
     </script>
     <slot name="scripts" />
   </body>

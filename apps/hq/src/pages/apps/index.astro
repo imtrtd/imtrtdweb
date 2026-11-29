@@ -12,10 +12,10 @@ import { apps } from "../../data/apps";
   <section class="sec" style="border-top:0" aria-labelledby="h-apps">
     <div class="wrap">
       <SectionHead index="01" kicker="Apps" id="h-apps" title="Small tools I actually use." lead="They run in the browser, on a phone or a laptop. No accounts: what you make stays on your device and leaves only by Export." />
-      <ul class="grid gap-px border border-hair bg-hair sm:grid-cols-2 xl:grid-cols-4">
+      <ul class="grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
         {
           apps.map((a, i) => (
-            <li class="relative flex flex-col bg-ink" data-reveal={i % 4}>
+            <li class="relative flex flex-col border border-hair-strong bg-ink transition-colors hover:border-signal" data-reveal={i % 3}>
               <a href={a.href} class="group flex flex-1 flex-col" {...(a.href.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}>
                 <span class="app-shot relative block aspect-[16/10] overflow-hidden border-b border-hair bg-ink-soft" aria-hidden="true">
                   {a.shot ? (
