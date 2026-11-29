@@ -32,6 +32,10 @@ const accents = [
       try {
         var a = localStorage.getItem("imtrtd-accent");
         if (a === "lime" || a === "magenta" || a === "cyan") document.documentElement.dataset.accent = a;
+        if (a === "custom") {
+          var hx = localStorage.getItem("imtrtd-accent-hex");
+          if (/^#[0-9a-f]{6}$/i.test(hx || "")) { document.documentElement.dataset.accent = a; document.documentElement.style.setProperty("--color-signal", hx); }
+        }
       } catch (e) {}
     </script>
     <meta charset="utf-8" />

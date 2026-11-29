@@ -39,8 +39,10 @@
     if (e.persisted && m) { m.style.transform = ""; m.style.opacity = ""; }
   });
 
-  var MIN_DX = 70, MAX_MS = 700;
-  var x0 = 0, y0 = 0, t0 = 0, armed = false;
+  var MIN_DX = 70, FLICK = 0.45; // px, px/ms
+  var main = document.getElementById("main");
+  var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var x0 = 0, y0 = 0, t0 = 0, dx = 0, armed = false, lock = ""; // lock: "" | "x" | "y"
 
   function blocked(el) {
     for (; el && el !== document.body; el = el.parentElement) {
@@ -54,33 +56,53 @@
     }
     return false;
   }
+  function place(x, ease) {
+    if (!main || calm) return;
+    main.style.transition = ease ? "transform .32s cubic-bezier(.16,1,.3,1), opacity .32s" : "none";
+    main.style.transform = x ? "translate3d(" + x + "px,0,0)" : "";
+    main.style.opacity = x ? String(Math.max(0.3, 1 - Math.abs(x) / innerWidth)) : "";
+  }
 
   addEventListener("touchstart", function (e) {
     armed = e.touches.length === 1 && !blocked(e.target);
+    lock = "";
+    dx = 0;
     if (!armed) return;
     x0 = e.touches[0].clientX;
     y0 = e.touches[0].clientY;
     t0 = Date.now();
   }, { passive: true });
 
+  // the page follows the finger once the gesture is clearly sideways; past the first or last tab it resists
+  addEventListener("touchmove", function (e) {
+    if (!armed) return;
+    var x = e.touches[0].clientX - x0, y = e.touches[0].clientY - y0;
+    if (!lock && (Math.abs(x) > 10 || Math.abs(y) > 10)) lock = Math.abs(x) > Math.abs(y) * 1.5 ? "x" : "y";
+    if (lock !== "x") return;
+    dx = x;
+    var edge = (dx < 0 && here === tabs.length - 1) || (dx > 0 && here === 0);
+    place(dx * (edge ? 0.15 : 0.6));
+  }, { passive: true });
+
+  function settle() { place(0, true); }
+  addEventListener("touchcancel", function () { if (armed && lock === "x") settle(); armed = false; }, { passive: true });
+
   addEventListener("touchend", function (e) {
     if (!armed) return;
     armed = false;
+    if (lock !== "x") return;
     var t = e.changedTouches[0];
-    var dx = t.clientX - x0, dy = t.clientY - y0;
-    if (Date.now() - t0 > MAX_MS || Math.abs(dx) < MIN_DX || Math.abs(dx) < Math.abs(dy) * 2) return;
-    if (String(getSelection && getSelection())) return;
+    dx = t.clientX - x0;
+    var speed = Math.abs(dx) / Math.max(1, Date.now() - t0);
     var next = here + (dx < 0 ? 1 : -1);
-    if (next < 0 || next >= tabs.length) return;
+    if ((Math.abs(dx) < MIN_DX && speed < FLICK) || next < 0 || next >= tabs.length || String(getSelection && getSelection())) {
+      settle();
+      return;
+    }
     document.documentElement.dataset.swipe = dx < 0 ? "next" : "prev";
     try { sessionStorage.setItem("imtrtd-swipe", dx < 0 ? "next" : "prev"); } catch (err) {}
-    // answer the finger at once, before the next page has arrived
-    var main = document.getElementById("main");
-    if (main && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      main.style.transition = "transform .25s cubic-bezier(.16,1,.3,1), opacity .25s";
-      main.style.transform = "translateX(" + (dx < 0 ? -12 : 12) + "%)";
-      main.style.opacity = ".35";
-    }
+    // finish the slide in the direction of the finger, then go
+    place((dx < 0 ? -1 : 1) * innerWidth * 0.35, true);
     location.href = tabs[next];
   }, { passive: true });
 })();

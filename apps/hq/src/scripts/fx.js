@@ -5,7 +5,8 @@ var EMAIL='admin@imtrtd.space', KEY='imtrtd-accent', ACCENTS={lime:'#d8ff00',vio
 var reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
 function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
-function signal(){return getComputedStyle(document.documentElement).getPropertyValue('--color-signal').trim()||'#b28dff'}
+/* the colour being switched TO (the CSS value glides, so reading it mid-transition would give the old one) */
+function signal(){var a=document.documentElement.dataset.accent;if(a==='custom'&&customHex())return customHex();return ACCENTS[a]||getComputedStyle(document.documentElement).getPropertyValue('--color-signal').trim()||'#b28dff'}
 function rgb(hex){var m=String(hex).match(/rgba?\(([^)]+)\)/);if(m)return m[1].split(/[ ,\/]+/).slice(0,3).map(function(v){return Math.round(parseFloat(v))});hex=hex.replace('#','');if(hex.length===3)hex=hex.replace(/./g,'$&$&');var n=parseInt(hex,16);return [(n>>16)&255,(n>>8)&255,n&255]}
 
 /* ---------- Sound: NES-style 8-bit engine, one original track per accent, crossfaded ----------
@@ -138,10 +139,24 @@ function initSound(){try{var v=parseFloat(localStorage.getItem(VOLKEY));if(v>=0&
       if(Audio_.on){Audio_.blip([0,4,7,12],45);Audio_.play(currentAccent())}else{Audio_.stopAll();Audio_.out=null;Audio_.pulse(84,Audio_.ctx.currentTime,.15,.08,.5,-24)}})})}
 
 /* ---------- Colour switcher ---------- */
-function currentAccent(){var a=document.documentElement.dataset.accent;return ACCENTS[a]?a:'violet'}
-function setAccent(a){if(a==='violet')delete document.documentElement.dataset.accent;else document.documentElement.dataset.accent=a;try{localStorage.setItem(KEY,a)}catch(e){}try{document.cookie=KEY+'='+a+';domain=.imtrtd.space;path=/;max-age=31536000;samesite=lax'}catch(e){}paintSwitcher();window.dispatchEvent(new Event('imtrtd-accent'))}
-function paintSwitcher(){var cur=currentAccent();$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){var id=b.getAttribute('data-fx'),on=id===cur,sw=b.firstElementChild;b.setAttribute('aria-checked',String(on));if(!sw)return;sw.style.background=ACCENTS[id];sw.style.boxShadow=on?'0 0 12px '+ACCENTS[id]:'none';sw.className=on?'size-3.5 ring-2 ring-paper ring-offset-2 ring-offset-ink':'size-3.5 opacity-80'})}
-function initSwitcher(){$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){b.addEventListener('click',function(){setAccent(b.getAttribute('data-fx'))})});paintSwitcher()}
+var HEXKEY='imtrtd-accent-hex';
+function customHex(){try{var h=localStorage.getItem(HEXKEY);return /^#[0-9a-f]{6}$/i.test(h||'')?h:''}catch(e){return ''}}
+function currentAccent(){var a=document.documentElement.dataset.accent;return ACCENTS[a]||a==='custom'?a:'violet'}
+function setAccent(a,hex){var h=document.documentElement;
+  if(a==='custom'){hex=hex||customHex();if(!hex)return;h.dataset.accent='custom';h.style.setProperty('--color-signal',hex);try{localStorage.setItem(HEXKEY,hex)}catch(e){}}
+  else{h.style.removeProperty('--color-signal');if(a==='violet')delete h.dataset.accent;else h.dataset.accent=a}
+  try{localStorage.setItem(KEY,a)}catch(e){}
+  /* shared with admin.imtrtd.space; a custom colour travels as c-rrggbb */
+  try{document.cookie=KEY+'='+(a==='custom'?'c-'+hex.slice(1):a)+';domain=.imtrtd.space;path=/;max-age=31536000;samesite=lax'}catch(e){}
+  paintSwitcher();window.dispatchEvent(new Event('imtrtd-accent'))}
+function paintSwitcher(){var cur=currentAccent(),hex=customHex();$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){var id=b.getAttribute('data-fx'),on=id===cur,sw=b.firstElementChild,col=id==='custom'?hex:ACCENTS[id];b.setAttribute('aria-checked',String(on));if(!sw)return;
+  sw.style.background=col||'conic-gradient(#ff2bd6,#d8ff00,#2ee9ff,#b28dff,#ff2bd6)';sw.style.boxShadow=on&&col?'0 0 12px '+col:'none';sw.className=on?'size-3.5 ring-2 ring-paper ring-offset-2 ring-offset-ink':'size-3.5 opacity-80'})}
+function initSwitcher(){$$('[aria-label="Site colour"] [role=radio]').forEach(function(b){var id=b.getAttribute('data-fx');
+  if(id==='custom'){var inp=b.parentNode.querySelector('input[type=color]');if(!inp)return;
+    /* first tap opens the picker; a tap when another colour is on brings the saved custom one back */
+    b.addEventListener('click',function(){if(customHex()&&currentAccent()!=='custom'){setAccent('custom');return}inp.value=customHex()||signal();inp.click()});
+    inp.addEventListener('input',function(){setAccent('custom',inp.value.toLowerCase())});return}
+  b.addEventListener('click',function(){setAccent(id)})});paintSwitcher()}
 
 /* ---------- One shared rAF loop for every canvas ----------
    Each job has its own frame interval (fps cap) and a want() test; the loop stops entirely when no job
